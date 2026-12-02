@@ -1,5 +1,6 @@
 # vim:set ft= ts=4 sw=4 et fdm=marker:
 use lib '.';
+use t::TestCore::SSL;
 use t::TestCore;
 use Cwd qw(cwd);
 
@@ -942,6 +943,7 @@ reused again
 
 
 === TEST 14: ngx.ctx in ssl_client_hello_by_lua
+--- skip_eval: 5: $t::TestCore::SSL::boringssl
 --- http_config
     server {
         listen unix:$TEST_NGINX_HTML_DIR/nginx.sock ssl;

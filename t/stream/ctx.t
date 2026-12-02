@@ -1,5 +1,6 @@
 # vim:set ft= ts=4 sw=4 et fdm=marker:
 use lib '.';
+use t::TestCore::SSL;
 use t::TestCore::Stream;
 
 repeat_each(2);
@@ -205,6 +206,7 @@ lua release ngx.ctx at ref 1
 
 
 === TEST 4: ngx.ctx in ssl_client_hello_by_lua
+--- skip_eval: 5: $t::TestCore::SSL::boringssl
 --- stream_config
     server {
         listen unix:$TEST_NGINX_HTML_DIR/nginx.sock ssl;

@@ -1,6 +1,7 @@
 # vim:set ft= ts=4 sw=4 et fdm=marker:
 use lib '.';
 use t::TestCore::Stream;
+use t::TestCore::SSL qw($boringssl);
 
 #worker_connections(10140);
 #workers(1);
@@ -8,17 +9,11 @@ use t::TestCore::Stream;
 
 repeat_each(2);
 
+plan skip_all => "OpenSSL client hello callback required" if $boringssl;
 plan tests => repeat_each() * (blocks() * 5);
 
 no_long_string();
 #no_diff();
-
-my $NginxBinary = $ENV{'TEST_NGINX_BINARY'} || 'nginx';
-my $openssl_version = eval { `$NginxBinary -V 2>&1` };
-
-if ($openssl_version =~ m/\bBoringSSL\b/) {
-    $ENV{TEST_NGINX_BORINGSSL} = 1;
-}
 
 env_to_nginx("PATH=" . $ENV{'PATH'});
 $ENV{TEST_NGINX_LUA_PACKAGE_PATH} = "$t::TestCore::Stream::lua_package_path";

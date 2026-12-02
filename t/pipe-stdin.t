@@ -59,7 +59,7 @@ __DATA__
             write('hello')
             write(' world')
 
-            local data, err = proc:stdout_read_any(1024)
+            local data, err = proc:stdout_read_bytes(#"hello world")
             if not data then
                 ngx.say(err)
             else
@@ -360,7 +360,7 @@ lua pipe proc write cleanup
     location = /req1 {
         content_by_lua_block {
             local proc = package.loaded.proc
-            local data, err = proc:stdout_read_any(1024)
+            local data, err = proc:stdout_read_bytes(#"payload")
             if not data then
                 ngx.say(err)
             end
@@ -381,7 +381,7 @@ lua pipe proc write cleanup
             end
 
             ngx.sleep(0.2) -- yield to let other req read and write the data
-            data, err = proc:stdout_read_any(1024)
+            data, err = proc:stdout_read_bytes(#"payload")
             if not data then
                 ngx.say(err)
             else
@@ -413,7 +413,7 @@ payload
             write(10)
             write({"hello", " ", "world"})
 
-            local data, err = proc:stdout_read_any(1024)
+            local data, err = proc:stdout_read_bytes(#"10hello world")
             if not data then
                 ngx.say(err)
             else

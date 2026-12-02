@@ -2,6 +2,9 @@
 use lib '.';
 use t::TestCore;
 
+our $http1 = !$ENV{TEST_NGINX_USE_HTTP2} && !$ENV{TEST_NGINX_USE_HTTP3};
+our $connection_header = $http1 ? "connection: close\n" : "";
+
 #worker_connections(1014);
 #master_process_enabled(1);
 #log_level('warn');
@@ -39,19 +42,19 @@ __DATA__
     }
 --- request
 GET /t
---- response_body
-bar: bar
+--- response_body eval
+qq{bar: bar
 baz: baz
-connection: close
-foo: foo
+${main::connection_header}foo: foo
 host: localhost
+}
 --- more_headers
 Foo: foo
 Bar: bar
 Baz: baz
 --- wait: 0.2
 --- error_log eval
-qr/\[TRACE\s+\d+ .*? -> \d+\]/
+qr/\[TRACE\s+\d+ (?:request\.lua:\d+ loop|content_by_lua\(nginx\.conf:\d+\):4 (?:loop|-> \d+))\]/
 --- no_error_log eval
 [
 "[error]",
@@ -82,12 +85,9 @@ qr/ -- NYI: (?!return to lower frame)/,
     }
 --- request
 GET /t
---- response_body
-Bar: bar
-Baz: baz
-Connection: close
-Foo: foo
-Host: localhost
+--- response_body eval
+$::http1 ? "Bar: bar\nBaz: baz\nConnection: close\nFoo: foo\nHost: localhost\n"
+         : "bar: bar\nbaz: baz\nfoo: foo\nhost: localhost\n"
 --- more_headers
 Foo: foo
 Bar: bar
@@ -123,9 +123,14 @@ qr/\[TRACE\s+\d+ .*? -> \d+\]/
     }
 --- request
 GET /t
---- response_body
-Connection: close
-Host: localhost
+--- response_body eval
+if ($ENV{TEST_NGINX_USE_HTTP2}) {
+    "bar: bar\nfoo: foo\n"
+} elsif ($ENV{TEST_NGINX_USE_HTTP3}) {
+    "foo: foo\nhost: localhost\n"
+} else {
+    "Connection: close\nHost: localhost\n"
+}
 --- more_headers
 Foo: foo
 Bar: bar
@@ -172,16 +177,16 @@ underscores_in_headers on;
     }
 --- request
 GET /t
---- response_body
-foo_BAR: foo
+--- response_body eval
+qq{foo_BAR: foo
 baz: baz
-connection: close
-foo-bar: foo
+${main::connection_header}foo-bar: foo
 host: localhost
 x_bar_header: bar
 X_Bar_Header: bar
 x_Bar_Header: bar
 x_bar_header: bar
+}
 --- more_headers
 Foo-Bar: foo
 Baz: baz
@@ -291,19 +296,19 @@ qr/\[TRACE\s+\d+ content_by_lua\(nginx\.conf:\d+\):4 loop\]/
                 t = ngx.req.start_time()
             end
             ngx.sleep(0.10)
-            local elapsed = ngx.now() - t
+            local elapsed_ms = math.floor((ngx.now() - t) * 1000 + 0.5)
             ngx.say(t > 1399867351)
-            ngx.say(">= 0.099: ", elapsed >= 0.099)
-            ngx.say("< 0.11: ", elapsed < 0.11)
-            -- ngx.say(t, " ", elapsed)
+            ngx.say(">= 99 ms: ", elapsed_ms >= 99)
+            ngx.say("< 110 ms: ", elapsed_ms < 110)
+            -- ngx.say(t, " ", elapsed_ms)
         }
     }
 --- request
 GET /t
 --- response_body
 true
->= 0.099: true
-< 0.11: true
+>= 99 ms: true
+< 110 ms: true
 
 --- wait: 0.2
 --- error_log eval

@@ -2,6 +2,10 @@
 use lib '.';
 use t::TestCore;
 
+our $stream_reset = $ENV{TEST_NGINX_USE_HTTP3}
+    ? "HTTP/3 stream 0 reset by server (error 0x102 INTERNAL_ERROR)"
+    : "HTTP/2 stream 1 reset by server (error 0x2 INTERNAL_ERROR)";
+
 #worker_connections(1014);
 #master_process_enabled(1);
 log_level('warn');
@@ -108,6 +112,7 @@ qr/ -- NYI: (?!FastFunc coroutine.yield)/,
 --- request
 GET /t
 --- error_code:
+--- curl_error eval: $::stream_reset
 --- response_body
 --- no_error_log eval
 ["[error]",
@@ -126,6 +131,7 @@ qr/ -- NYI: (?!FastFunc coroutine.yield)/,
 --- request
 GET /t
 --- error_code:
+--- curl_error eval: $::stream_reset
 --- response_body
 --- no_error_log eval
 ["[error]",
@@ -148,8 +154,7 @@ GET /t
 --- error_log eval
 qr/\[error\] .*? bad argument to 'ngx.exit': does not accept NGX_AGAIN or NGX_DONE/
 --- no_error_log eval
-qr/ -- NYI: (?!FastFunc coroutine.yield)/
-[crit]
+[qr/ -- NYI: (?!FastFunc coroutine.yield)/, "[crit]"]
 
 
 
@@ -167,5 +172,4 @@ GET /t
 --- error_log eval
 qr/\[error\] .*? bad argument to 'ngx.exit': does not accept NGX_AGAIN or NGX_DONE/
 --- no_error_log eval
-qr/ -- NYI: (?!FastFunc coroutine.yield)/
-[crit]
+[qr/ -- NYI: (?!FastFunc coroutine.yield)/, "[crit]"]

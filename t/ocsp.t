@@ -1,6 +1,7 @@
 # vim:set ft= ts=4 sw=4 et fdm=marker:
 use lib '.';
 use t::TestCore;
+use t::TestCore::SSL qw($boringssl);
 
 #worker_connections(10140);
 #workers(1);
@@ -8,6 +9,7 @@ use t::TestCore;
 
 repeat_each(2);
 
+plan skip_all => "OpenSSL OCSP API required" if $boringssl;
 plan tests => repeat_each() * (blocks() * 6 + 13);
 
 no_long_string();
@@ -1120,9 +1122,7 @@ OCSP response validation ok
 
 
 
-=== TEST 13: validate OCSP response - OCSP response signed by an unknown cert and the OCSP response contains the unknown cert
-
-FIXME: we should complain in this case.
+=== TEST 13: reject OCSP response signed by an untrusted embedded certificate
 
 --- http_config
     lua_package_path "$TEST_NGINX_LUA_PACKAGE_PATH";
@@ -1206,10 +1206,10 @@ ssl handshake: cdata
 
 --- error_log
 lua ssl server name: "test.com"
-OCSP response validation ok
+failed to validate OCSP response: OCSP_basic_verify() failed
 
 --- no_error_log
-[error]
+OCSP response validation ok
 [alert]
 [emerg]
 

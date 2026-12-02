@@ -10,17 +10,34 @@ on:
 
 jobs:
   test:
-    name: "nginx ${{ matrix.nginx }}"
+    name: nginx ${{ matrix.nginx }} + ${{ matrix.mode.name }}
     runs-on: ubuntu-22.04
 
     strategy:
       fail-fast: false
       matrix:
-        # OPENSSL_VER/OPENSSL_PATCH_VER were only used by the (commented out)
-        # OpenSSL-from-source build; the active CI uses the openresty-openssl3
-        # package, so only the nginx version varies here.
         nginx:
           - 1.31.8
+        mode:
+          - name: OpenSSL
+            timeout: 5
+          - name: OpenSSL + HTTP/2
+            http: '2'
+            timeout: 5
+          - name: OpenSSL + HTTP/3
+            http: '3'
+          - name: BoringSSL + HTTP/3
+            http: '3'
+            boringssl: true
+          - name: OpenSSL + mockeagain r
+            mockeagain: r
+          - name: OpenSSL + mockeagain w
+            mockeagain: w
+          - name: OpenSSL + mockeagain rw
+            mockeagain: rw
+          - name: OpenSSL + ASan
+            asan: '1'
+            timeout: 10
 
     services:
       # Replaces Travis' `services: memcache`.
@@ -32,6 +49,7 @@ jobs:
     env:
       JOBS: 2
       NGX_BUILD_JOBS: 2
+      NGX_BUILD_ASAN: ${{ matrix.mode.asan }}
       CC: gcc
       NGX_BUILD_CC: gcc
       LUAJIT_PREFIX: /opt/luajit21
@@ -43,12 +61,11 @@ jobs:
       PCRE2_LIB: /usr/local/openresty/pcre2/lib
       PCRE2_INC: /usr/local/openresty/pcre2/include
       OPENSSL_PREFIX: /usr/local/openresty/openssl3
-      OPENSSL_LIB: /usr/local/openresty/openssl3/lib
-      OPENSSL_INC: /usr/local/openresty/openssl3/include
       LD_LIBRARY_PATH: /opt/luajit21/lib
       TEST_NGINX_SLEEP: 0.005
       TEST_NGINX_RANDOMIZE: 1
       TEST_NGINX_RESOLVER: 8.8.4.4
+      TEST_NGINX_TIMEOUT: ${{ matrix.mode.timeout || 3 }}
       LUACHECK_VER: 0.21.1
       NGINX_VERSION: ${{ matrix.nginx }}
 
@@ -94,6 +111,24 @@ jobs:
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
             openresty-pcre2 openresty-openssl3 openresty-pcre2-dev openresty-openssl3-dev
 
+      - name: Set up BoringSSL
+        if: matrix.mode.boringssl
+        run: |
+          wget -qO "$RUNNER_TEMP/boringssl.tar.gz" \
+            https://github.com/openresty/openresty-deps-prebuild/releases/download/v20230902/boringssl-20230902-x64-focal.tar.gz
+          mkdir -p "$RUNNER_TEMP/boringssl"
+          tar -C "$RUNNER_TEMP/boringssl" --strip-components=1 -xf "$RUNNER_TEMP/boringssl.tar.gz"
+          echo "OPENSSL_PREFIX=$RUNNER_TEMP/boringssl" >> "$GITHUB_ENV"
+
+      - name: Install curl with HTTP/2 and HTTP/3 support
+        if: matrix.mode.http
+        run: |
+          wget -qO "$RUNNER_TEMP/curl.tar.xz" \
+            https://github.com/stunnel/static-curl/releases/download/8.20.0/curl-linux-x86_64-glibc-8.20.0.tar.xz
+          mkdir -p "$RUNNER_TEMP/curl-bin"
+          tar -C "$RUNNER_TEMP/curl-bin" -xf "$RUNNER_TEMP/curl.tar.xz" curl
+          echo "$RUNNER_TEMP/curl-bin" >> "$GITHUB_PATH"
+
       # --- install ---------------------------------------------------------
       - name: Clone dependencies
         run: |
@@ -116,10 +151,14 @@ jobs:
       - name: Build LuaJIT
         run: |
           cd luajit2
-          make -j$JOBS CCDEBUG=-g Q= PREFIX=$LUAJIT_PREFIX CC=$CC \
-            XCFLAGS='-DLUA_USE_APICHECK -DLUA_USE_ASSERT -msse4.2 -O1 -DLUAJIT_SECURITY_STRID=0 -DLUAJIT_SECURITY_STRHASH=0 -DLUAJIT_SECURITY_PRNG=0 -DLUAJIT_SECURITY_MCODE=0 -DLUAJIT_TEST_FIXED_ORDER' \
+          xcflags='-DLUA_USE_APICHECK -DLUA_USE_ASSERT -msse4.2 -O1 -DLUAJIT_SECURITY_STRID=0 -DLUAJIT_SECURITY_STRHASH=0 -DLUAJIT_SECURITY_PRNG=0 -DLUAJIT_SECURITY_MCODE=0 -DLUAJIT_TEST_FIXED_ORDER'
+          if [[ "$NGX_BUILD_ASAN" == 1 ]]; then
+            xcflags+=" -DLUAJIT_USE_SYSMALLOC"
+          fi
+          make -j"$JOBS" CCDEBUG=-g Q= PREFIX="$LUAJIT_PREFIX" CC="$CC" \
+            XCFLAGS="$xcflags" \
             > build.log 2>&1 || (cat build.log && exit 1)
-          sudo make install PREFIX=$LUAJIT_PREFIX > build.log 2>&1 || (cat build.log && exit 1)
+          sudo make install PREFIX="$LUAJIT_PREFIX" > build.log 2>&1 || (cat build.log && exit 1)
 
       - name: Install lua-resty-lrucache
         run: |
@@ -140,8 +179,8 @@ jobs:
             --with-http_realip_module \
             --with-http_ssl_module \
             --with-pcre-jit \
-            --with-cc-opt="-I$OPENSSL_INC -I$PCRE2_INC" \
-            --with-ld-opt="-L$OPENSSL_LIB -Wl,-rpath,$OPENSSL_LIB -L$PCRE2_LIB -Wl,-rpath,$PCRE2_LIB" \
+            --with-cc-opt="-I$OPENSSL_PREFIX/include -I$PCRE2_INC" \
+            --with-ld-opt="-L$OPENSSL_PREFIX/lib -Wl,-rpath,$OPENSSL_PREFIX/lib -L$PCRE2_LIB -Wl,-rpath,$PCRE2_LIB" \
             --add-module=../ndk-nginx-module \
             --add-module=../echo-nginx-module \
             --add-module=../set-misc-nginx-module \
@@ -154,12 +193,48 @@ jobs:
             --add-module=../stream-lua-nginx-module \
             > build.log 2>&1 || (cat build.log && exit 1)
           nginx -V
-          ldd `which nginx` | grep -E 'luajit|ssl|pcre'
+          ldd "$(command -v nginx)" | grep -E 'luajit|ssl|pcre|asan'
 
       - name: Run tests
         env:
-          LD_PRELOAD: ${{ github.workspace }}/mockeagain/mockeagain.so
+          HTTP_VERSION: ${{ matrix.mode.http }}
+          MOCKEAGAIN_MODE: ${{ matrix.mode.mockeagain }}
         run: |
           export PATH=$PWD/work/nginx/sbin:$PWD/openresty-devel-utils:$PATH
           export LD_LIBRARY_PATH=$PWD/mockeagain:$LD_LIBRARY_PATH
-          prove -I. -Itest-nginx/lib -j$JOBS -r t
+          if [[ "$HTTP_VERSION" == 2 ]]; then
+            export TEST_NGINX_USE_HTTP2=1
+          elif [[ "$HTTP_VERSION" == 3 ]]; then
+            export TEST_NGINX_USE_HTTP3=1
+            export TEST_NGINX_QUIC_IDLE_TIMEOUT=3
+            export TEST_NGINX_HTTP3_CRT="$PWD/t/cert/test.crt"
+            export TEST_NGINX_HTTP3_KEY="$PWD/t/cert/test.key"
+          fi
+          if [[ -n "$MOCKEAGAIN_MODE" ]]; then
+            export MOCKEAGAIN="$MOCKEAGAIN_MODE"
+            export TEST_NGINX_EVENT_TYPE=poll
+            export TEST_NGINX_POSTPONE_OUTPUT=1
+          fi
+
+          preload="$PWD/mockeagain/mockeagain.so"
+          test -s "$preload"
+          if [[ "$NGX_BUILD_ASAN" == 1 ]]; then
+            mkdir -p asan-logs
+            export ASAN_OPTIONS="detect_leaks=0,log_exe_name=true,log_path=$PWD/asan-logs/asan"
+            # The ASan runtime must be loaded before mockeagain.
+            libasan=$(ldd "$(command -v nginx)" | awk '$1 ~ /^libasan\.so/ {print $3}')
+            test -f "$libasan"
+            preload="$libasan:$preload"
+          fi
+          export LD_PRELOAD="$preload"
+          prove -I. -Itest-nginx/lib -j"$JOBS" -r t
+
+      - name: Check ASan reports
+        if: ${{ !cancelled() && matrix.mode.asan == '1' }}
+        run: |
+          shopt -s nullglob
+          reports=(asan-logs/*)
+          if (( ${#reports[@]} )); then
+            cat -- "${reports[@]}"
+            exit 1
+          fi

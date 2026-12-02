@@ -843,13 +843,19 @@ lua balancer: keepalive closing connection \S+$/
     }
 --- config
     location = /t {
+        echo_subrequest GET /batch;
         echo_subrequest_async GET '/proxy/';
         echo_subrequest_async GET '/proxy/';
         echo_subrequest_async GET '/proxy/';
-        echo_sleep 0.3;
-        echo_subrequest_async GET '/proxy/';
-        echo_subrequest_async GET '/proxy/';
-        echo_subrequest_async GET '/proxy/';
+    }
+
+    location = /batch {
+        internal;
+        content_by_lua_block {
+            local req = { "/proxy/" }
+            local first, second, third = ngx.location.capture_multi{ req, req, req }
+            ngx.print(first.body, second.body, third.body)
+        }
     }
 --- response_body
 --- grep_error_log_out eval
@@ -1341,12 +1347,18 @@ bad argument #3 to 'enable_keepalive' (expected >= 0)
     }
 --- config
     location = /t {
+        echo_subrequest GET /batch;
         echo_subrequest_async GET '/proxy/';
         echo_subrequest_async GET '/proxy/';
-        echo_subrequest_async GET '/proxy/';
-        echo_sleep 0.3;
-        echo_subrequest_async GET '/proxy/';
-        echo_subrequest_async GET '/proxy/';
+    }
+
+    location = /batch {
+        internal;
+        content_by_lua_block {
+            local req = { "/proxy/" }
+            local first, second, third = ngx.location.capture_multi{ req, req, req }
+            ngx.print(first.body, second.body, third.body)
+        }
     }
 --- response_body
 --- grep_error_log eval
@@ -1397,10 +1409,17 @@ $/
 --- config
     location = /t {
         echo_subrequest GET '/proxy/' -q 'pool=b';
-        echo_subrequest_async GET '/proxy/' -q 'pool=a';
-        echo_subrequest_async GET '/proxy/' -q 'pool=a';
-        echo_sleep 0.3;
+        echo_subrequest GET /batch;
         echo_subrequest GET '/proxy/' -q 'pool=b';
+    }
+
+    location = /batch {
+        internal;
+        content_by_lua_block {
+            local req = { "/proxy/", { args = "pool=a" } }
+            local first, second = ngx.location.capture_multi{ req, req }
+            ngx.print(first.body, second.body)
+        }
     }
 --- response_body
 --- grep_error_log eval
@@ -1443,10 +1462,17 @@ $/
 --- config
     location = /t {
         echo_subrequest GET '/proxy/' -q 'pool=b';
-        echo_subrequest_async GET '/proxy/' -q 'pool=a';
-        echo_subrequest_async GET '/proxy/' -q 'pool=a';
-        echo_sleep 0.3;
+        echo_subrequest GET /batch;
         echo_subrequest GET '/proxy/' -q 'pool=b';
+    }
+
+    location = /batch {
+        internal;
+        content_by_lua_block {
+            local req = { "/proxy/", { args = "pool=a" } }
+            local first, second = ngx.location.capture_multi{ req, req }
+            ngx.print(first.body, second.body)
+        }
     }
 --- response_body
 --- grep_error_log eval
@@ -1488,10 +1514,17 @@ $/
 --- config
     location = /t {
         echo_subrequest GET '/proxy/echo_sni' -q 'sni=two';
-        echo_subrequest_async GET '/proxy/echo_sni' -q 'sni=one';
-        echo_subrequest_async GET '/proxy/echo_sni' -q 'sni=one';
-        echo_sleep 0.3;
+        echo_subrequest GET /batch;
         echo_subrequest GET '/proxy/echo_sni' -q 'sni=two';
+    }
+
+    location = /batch {
+        internal;
+        content_by_lua_block {
+            local req = { "/proxy/echo_sni", { args = "sni=one" } }
+            local first, second = ngx.location.capture_multi{ req, req }
+            ngx.print(first.body, second.body)
+        }
     }
 --- response_body
 SNI=two
