@@ -180,21 +180,14 @@ helloworld
     location = /t {
         content_by_lua_block {
             local ngx_pipe = require "ngx.pipe"
-            local proc = ngx_pipe.spawn({"sh", "-c", ">&2 echo -n hello && sleep 0.05 && >&2 echo -n world"})
+            local proc = ngx_pipe.spawn({"sh", "-c", ">&2 echo -n hello && read line && >&2 echo -n world"})
 
-            local data, err = proc:stderr_read_any(1024)
-            if not data then
-                ngx.say(err)
-            else
-                ngx.say(data)
-            end
+            local read_chunks = require("helper").read_pipe_chunks
+            local read_any = proc.stderr_read_any
 
-            data, err = proc:stderr_read_any(1024)
-            if not data then
-                ngx.say(err)
-            else
-                ngx.say(data)
-            end
+            ngx.say(read_chunks(proc, read_any, 1024, 5))
+            assert(proc:write("\n"))
+            ngx.say(read_chunks(proc, read_any, 1024, 5))
         }
     }
 --- response_body

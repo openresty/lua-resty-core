@@ -20,16 +20,16 @@ __DATA__
             t = ngx.now()
         end
         ngx.sleep(0.10)
-        local elapsed = ngx.now() - t
+        local elapsed_ms = math.floor((ngx.now() - t) * 1000 + 0.5)
         ngx.say(t > 1399867351)
-        ngx.say(">= 0.099: ", elapsed >= 0.099)
-        ngx.say("< 0.11: ", elapsed < 0.11)
-        -- ngx.say(t, " ", elapsed)
+        ngx.say(">= 99 ms: ", elapsed_ms >= 99)
+        ngx.say("< 110 ms: ", elapsed_ms < 110)
+        -- ngx.say(t, " ", elapsed_ms)
     }
 --- stream_response
 true
->= 0.099: true
-< 0.11: true
+>= 99 ms: true
+< 110 ms: true
 
 --- error_log eval
 qr/\[TRACE\s+\d+ content_by_lua\(nginx\.conf:\d+\):3 loop\]/

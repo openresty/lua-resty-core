@@ -1,26 +1,7 @@
 # vim:set ft= ts=4 sw=4 et fdm=marker:
 
-BEGIN {
-    if (!defined $ENV{LD_PRELOAD}) {
-        $ENV{LD_PRELOAD} = '';
-    }
-
-    if ($ENV{LD_PRELOAD} !~ /\bmockeagain\.so\b/) {
-        $ENV{LD_PRELOAD} = "mockeagain.so $ENV{LD_PRELOAD}";
-    }
-
-    if (defined $ENV{MOCKEAGAIN} && $ENV{MOCKEAGAIN} eq 'r') {
-        $ENV{MOCKEAGAIN} = 'rw';
-
-    } else {
-        $ENV{MOCKEAGAIN} = 'w';
-    }
-
-    $ENV{TEST_NGINX_EVENT_TYPE} = 'poll';
-    $ENV{TEST_NGINX_POSTPONE_OUTPUT} = 1;
-}
-
 use lib '.';
+use t::TestCore::Mockeagain;
 use t::TestCore::Stream;
 
 #worker_connections(1014);

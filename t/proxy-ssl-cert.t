@@ -1,6 +1,7 @@
 # vim:set ft= ts=4 sw=4 et fdm=marker:
 use lib '.';
 use t::TestCore;
+use t::TestCore::SSL qw($nginx_build $boringssl);
 
 #worker_connections(10140);
 #workers(1);
@@ -9,11 +10,10 @@ use t::TestCore;
 repeat_each(2);
 
 # All these tests need to have new openssl
-my $NginxBinary = $ENV{'TEST_NGINX_BINARY'} || 'nginx';
-my $openssl_version = eval { `$NginxBinary -V 2>&1` };
-
-if ($openssl_version =~ m/built with OpenSSL (0|1\.0\.(?:0|1[^\d]|2[a-d]).*)/) {
+if ($nginx_build =~ m/built with OpenSSL (0|1\.0\.(?:0|1[^\d]|2[a-d]).*)/) {
     plan(skip_all => "too old OpenSSL, need >= 1.0.2e, was $1");
+} elsif ($boringssl) {
+    plan(skip_all => "proxy_ssl_certificate_by_lua requires OpenSSL");
 } else {
     plan tests => repeat_each() * (blocks() * 3);
 }

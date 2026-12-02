@@ -202,23 +202,16 @@ helloworld
     location = /t {
         content_by_lua_block {
             local ngx_pipe = require "ngx.pipe"
-            local proc = ngx_pipe.spawn({"sh", "-c", "echo -n hello && sleep 0.05 && echo -n world"})
+            local proc = ngx_pipe.spawn({"sh", "-c", "echo -n hello && read line && echo -n world"})
 
             -- increase timeout to ensure read_any could return before timeout
             proc:set_timeouts(5000, 5000, 5000, nil)
-            local data, err = proc:stdout_read_any(1024)
-            if not data then
-                ngx.say(err)
-            else
-                ngx.say(data)
-            end
+            local read_chunks = require("helper").read_pipe_chunks
+            local read_any = proc.stdout_read_any
 
-            data, err = proc:stdout_read_any(1024)
-            if not data then
-                ngx.say(err)
-            else
-                ngx.say(data)
-            end
+            ngx.say(read_chunks(proc, read_any, 1024, 5))
+            assert(proc:write("\n"))
+            ngx.say(read_chunks(proc, read_any, 1024, 5))
         }
     }
 --- response_body
@@ -250,21 +243,14 @@ bad max argument
     location = /t {
         content_by_lua_block {
             local ngx_pipe = require "ngx.pipe"
-            local proc = ngx_pipe.spawn({"sh", "-c", "echo -n hello && sleep 0.05 && echo -n world"})
+            local proc = ngx_pipe.spawn({"sh", "-c", "echo -n hello && read line && echo -n world"})
 
-            local data, err = proc:stdout_read_any(1024)
-            if not data then
-                ngx.say(err)
-            else
-                ngx.say(data)
-            end
+            local read_chunks = require("helper").read_pipe_chunks
+            local read_any = proc.stdout_read_any
 
-            data, err = proc:stdout_read_any(512)
-            if not data then
-                ngx.say(err)
-            else
-                ngx.say(data)
-            end
+            ngx.say(read_chunks(proc, read_any, 1024, 5))
+            assert(proc:write("\n"))
+            ngx.say(read_chunks(proc, read_any, 512, 5))
         }
     }
 --- response_body
@@ -278,28 +264,15 @@ world
     location = /t {
         content_by_lua_block {
             local ngx_pipe = require "ngx.pipe"
-            local proc = ngx_pipe.spawn({"sh", "-c", "echo -n hello && sleep 0.05 && echo -n world"})
+            local proc = ngx_pipe.spawn({"sh", "-c", "echo -n hello && read line && echo -n world"})
 
-            local data, err = proc:stdout_read_any(4)
-            if not data then
-                ngx.say(err)
-            else
-                ngx.say(data)
-            end
+            local read_chunks = require("helper").read_pipe_chunks
+            local read_any = proc.stdout_read_any
 
-            data, err = proc:stdout_read_any(3)
-            if not data then
-                ngx.say(err)
-            else
-                ngx.say(data)
-            end
-
-            data, err = proc:stdout_read_any(1024)
-            if not data then
-                ngx.say(err)
-            else
-                ngx.say(data)
-            end
+            ngx.say(read_chunks(proc, read_any, 4, 4))
+            ngx.say(read_chunks(proc, read_any, 3, 1))
+            assert(proc:write("\n"))
+            ngx.say(read_chunks(proc, read_any, 1024, 5))
         }
     }
 --- response_body
@@ -550,7 +523,7 @@ ok
             end
 
             ngx.say("reading any")
-            check_call(proc, proc.stdout_read_any, 1024)
+            check_call(proc, proc.stdout_read_any, 1)
 
             ngx.say("reading 3")
             check_call(proc, proc.stdout_read_bytes, 3)
@@ -562,7 +535,7 @@ ok
             check_call(proc, proc.stdout_read_bytes, 2)
 
             ngx.say("reading any")
-            check_call(proc, proc.stdout_read_any, 1024)
+            check_call(proc, proc.stdout_read_any, 1)
 
             ngx.say("reading all")
             check_call(proc, proc.stdout_read_all)
@@ -570,17 +543,17 @@ ok
     }
 --- response_body
 reading any
-hello
+h
 reading 3
-wor
+ell
 reading line
-ld
+oworld
 reading 2
 mo
 reading any
-re
-
+r
 reading all
+e
 data
 
 
@@ -957,7 +930,6 @@ end
             local f = io.open("$TEST_NGINX_HTML_DIR/a.lua")
             local code = f:read("*a")
             local proc = helper.run_lua_with_graceful_shutdown("$TEST_NGINX_HTML_DIR", code)
-            proc:set_timeouts(100, 100, 100, 100)
 
             local data, err = proc:stdout_read_all()
             if not data then

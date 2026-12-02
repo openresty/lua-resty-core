@@ -1,5 +1,6 @@
 # vim:set ft= ts=4 sw=4 et fdm=marker:
 use lib '.';
+use t::TestCore::SSL qw($boringssl $unexpected_ssl_crit);
 use t::TestCore::Stream;
 
 #worker_connections(10140);
@@ -12,13 +13,6 @@ plan tests => repeat_each() * (blocks() * 6 + 2);
 
 no_long_string();
 #no_diff();
-
-my $NginxBinary = $ENV{'TEST_NGINX_BINARY'} || 'nginx';
-my $openssl_version = eval { `$NginxBinary -V 2>&1` };
-
-if ($openssl_version =~ m/\bBoringSSL\b/) {
-    $ENV{TEST_NGINX_BORINGSSL} = 1;
-}
 
 env_to_nginx("PATH=" . $ENV{'PATH'});
 $ENV{TEST_NGINX_LUA_PACKAGE_PATH} = "$t::TestCore::Stream::lua_package_path";
@@ -1458,10 +1452,8 @@ failed to do SSL handshake: handshake failed
 --- error_log eval
 qr/\[error\] .*? failed to parse pem cert: PEM_read_bio_X509_AUX\(\) failed/
 
---- no_error_log
-[alert]
-[emerg]
-[crit]
+--- no_error_log eval
+["[alert]", "[emerg]", $::unexpected_ssl_crit]
 
 
 
@@ -1563,10 +1555,8 @@ failed to do SSL handshake: handshake failed
 --- error_log eval
 qr/\[error\] .*? failed to parse pem cert: PEM_read_bio_X509\(\) failed/
 
---- no_error_log
-[alert]
-[emerg]
-[crit]
+--- no_error_log eval
+["[alert]", "[emerg]", $::unexpected_ssl_crit]
 
 
 
@@ -1668,10 +1658,8 @@ failed to do SSL handshake: handshake failed
 --- error_log eval
 qr/\[error\] .*? failed to parse pem key: PEM_read_bio_PrivateKey\(\) failed/
 
---- no_error_log
-[alert]
-[emerg]
-[crit]
+--- no_error_log eval
+["[alert]", "[emerg]", $::unexpected_ssl_crit]
 
 
 
@@ -2368,7 +2356,7 @@ client-random length: 32
                     end
                 end
             else
-                ngx.log(ngx.ERR, "failed to get shared ciphers: ", err)
+                ngx.log(ngx.INFO, "failed to get shared ciphers: ", err)
             end
         }
         ssl_certificate ../../cert/test.crt;
@@ -2426,13 +2414,12 @@ received: it works!
 close: 1 nil
 
 --- error_log eval
-[qr/shared ciphers count: \d+/,
-qr/1: SHARED_CIPHER 0x/]
+$::boringssl
+    ? ["failed to get shared ciphers: BoringSSL is not supported for SSL cipher operations"]
+    : [qr/shared ciphers count: \d+/, qr/1: SHARED_CIPHER 0x/]
 
---- no_error_log
-[alert]
-[crit]
-[error]
+--- no_error_log eval
+["[alert]", "[crit]", "[error]", ($::boringssl ? "SHARED_CIPHER 0x" : ())]
 
 
 

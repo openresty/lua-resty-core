@@ -489,10 +489,17 @@ $/
 --- config
     location = /t {
         echo_subrequest GET '/proxy/echo_client_addr' -q 'src_ip=127.0.0.11';
-        echo_subrequest_async GET '/proxy/echo_client_addr' -q 'src_ip=127.0.0.10';
-        echo_subrequest_async GET '/proxy/echo_client_addr' -q 'src_ip=127.0.0.10';
-        echo_sleep 0.3;
+        echo_subrequest GET /batch;
         echo_subrequest GET '/proxy/echo_client_addr' -q 'src_ip=127.0.0.11';
+    }
+
+    location = /batch {
+        internal;
+        content_by_lua_block {
+            local req = { "/proxy/echo_client_addr", { args = "src_ip=127.0.0.10" } }
+            local first, second = ngx.location.capture_multi{ req, req }
+            ngx.print(first.body, second.body)
+        }
     }
 --- response_body
 127.0.0.11

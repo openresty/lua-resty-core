@@ -72,6 +72,7 @@ false: no request found
 
 
 === TEST 2: plain connection returns an error
+--- no_http3
 --- config
     location /t {
         content_by_lua_block {

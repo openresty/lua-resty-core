@@ -54,4 +54,21 @@ end
 _M.run_lua_with_graceful_shutdown = run_lua_with_graceful_shutdown
 
 
+local function read_pipe_chunks(proc, read_any, limit, size)
+    local chunks = {}
+    local n = 0
+    repeat
+        local data, err = read_any(proc, limit)
+        assert(data, err)
+        assert(#data > 0 and #data <= limit)
+        chunks[#chunks + 1] = data
+        n = n + #data
+        limit = math.min(limit, size - n)
+    until n >= size
+
+    return table.concat(chunks)
+end
+_M.read_pipe_chunks = read_pipe_chunks
+
+
 return _M

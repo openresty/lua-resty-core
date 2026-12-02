@@ -1,6 +1,7 @@
 # vim:set ft= ts=4 sw=4 et fdm=marker:
 use lib '.';
 use t::TestCore;
+use t::TestCore::SSL qw($nginx_build $boringssl);
 
 #worker_connections(10140);
 #workers(1);
@@ -9,21 +10,16 @@ use t::TestCore;
 repeat_each(2);
 
 # All these tests need to have new openssl
-my $NginxBinary = $ENV{'TEST_NGINX_BINARY'} || 'nginx';
-my $openssl_version = eval { `$NginxBinary -V 2>&1` };
-
-if ($openssl_version =~ m/built with OpenSSL (0\S*|1\.0\S*|1\.1\.0\S*)/) {
+if ($nginx_build =~ m/built with OpenSSL (0\S*|1\.0\S*|1\.1\.0\S*)/) {
     plan(skip_all => "too old OpenSSL, need 1.1.1, was $1");
+} elsif ($boringssl) {
+    plan(skip_all => "OpenSSL client hello callback required");
 } else {
     plan tests => repeat_each() * (blocks() * 6);
 }
 
 no_long_string();
 #no_diff();
-
-if ($openssl_version =~ m/\bBoringSSL\b/) {
-    $ENV{TEST_NGINX_BORINGSSL} = 1;
-}
 
 env_to_nginx("PATH=" . $ENV{'PATH'});
 $ENV{TEST_NGINX_LUA_PACKAGE_PATH} = "$t::TestCore::lua_package_path";
