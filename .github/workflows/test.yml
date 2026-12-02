@@ -211,22 +211,20 @@ jobs:
             export TEST_NGINX_HTTP3_KEY="$PWD/t/cert/test.key"
           fi
           if [[ -n "$MOCKEAGAIN_MODE" ]]; then
+            test -s "$PWD/mockeagain/mockeagain.so"
+            export LD_PRELOAD="$PWD/mockeagain/mockeagain.so"
             export MOCKEAGAIN="$MOCKEAGAIN_MODE"
             export TEST_NGINX_EVENT_TYPE=poll
             export TEST_NGINX_POSTPONE_OUTPUT=1
-          fi
-
-          preload="$PWD/mockeagain/mockeagain.so"
-          test -s "$preload"
-          if [[ "$NGX_BUILD_ASAN" == 1 ]]; then
+          elif [[ "$NGX_BUILD_ASAN" == 1 ]]; then
             mkdir -p asan-logs
             export ASAN_OPTIONS="detect_leaks=0,log_exe_name=true,log_path=$PWD/asan-logs/asan"
-            # The ASan runtime must be loaded before mockeagain.
+            # Preload libasan before any per-test mockeagain in nginx only.
+            # The curl readiness probe must not inherit libasan.
             libasan=$(ldd "$(command -v nginx)" | awk '$1 ~ /^libasan\.so/ {print $3}')
             test -f "$libasan"
-            preload="$libasan:$preload"
+            export TEST_NGINX_LD_PRELOAD="$libasan"
           fi
-          export LD_PRELOAD="$preload"
           prove -I. -Itest-nginx/lib -j"$JOBS" -r t
 
       - name: Check ASan reports

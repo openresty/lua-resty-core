@@ -508,10 +508,14 @@ qr/-->\d+/
             error(err)
         end
 
-        for i = 1, 100 do
+        -- Six padded records fit in 4k, regardless of PID and port widths.
+        local pad = string.rep("x", 455)
+        errlog.get_logs(1000)
+        -- Three-digit IDs keep each pair of records the same size.
+        for i = 101, 200 do
             ngx.log(ngx.NOTICE, "--> ", i)
-            ngx.log(ngx.WARN, "--> ", i)
-            ngx.log(ngx.ERR, "--> ", i)
+            ngx.log(ngx.WARN, pad, "--> ", i)
+            ngx.log(ngx.ERR, pad, "--> ", i)
         end
 
         local res = errlog.get_logs(1000)
@@ -531,20 +535,20 @@ qr/-->\d+/
     }
 --- log_level: notice
 --- stream_response_like chomp
-\A(?:log lines: #26
+\Alog lines: #6
 log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 88, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 198, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 88, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 198, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 89, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 199, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 99, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 199, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 100, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 200, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 100, client: 127.0.0.1, server: 0.0.0.0:\d+
-)\z
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 200, client: 127.0.0.1, server: 0.0.0.0:\d+
+\z
 --- skip_nginx: 2: <1.11.2
 --- wait: 0.1
 
@@ -561,10 +565,14 @@ log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(ng
             error(err)
         end
 
-        for i = 1, 100 do
+        -- Eight padded records fit in 5k, regardless of PID and port widths.
+        local pad = string.rep("x", 455)
+        errlog.get_logs(1000)
+        -- Three-digit IDs keep each pair of records the same size.
+        for i = 101, 200 do
             ngx.log(ngx.NOTICE, "--> ", i)
-            ngx.log(ngx.WARN, "--> ", i)
-            ngx.log(ngx.ERR, "--> ", i)
+            ngx.log(ngx.WARN, pad, "--> ", i)
+            ngx.log(ngx.ERR, pad, "--> ", i)
         end
 
         local res = errlog.get_logs(1000)
@@ -584,20 +592,20 @@ log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(ng
     }
 --- log_level: notice
 --- stream_response_like chomp
-\A(?:log lines: #(?:32|33)
-log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 84, client: 127.0.0.1, server: 0.0.0.0:\d+
+\Alog lines: #8
 log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 85, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 197, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 85, client: 127.0.0.1, server: 0.0.0.0:\d+
-log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 99, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 197, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 100, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 198, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: --> 100, client: 127.0.0.1, server: 0.0.0.0:\d+
-)\z
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 199, client: 127.0.0.1, server: 0.0.0.0:\d+
+log level:5
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 200, client: 127.0.0.1, server: 0.0.0.0:\d+
+log level:4
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 200, client: 127.0.0.1, server: 0.0.0.0:\d+
+\z
 --- skip_nginx: 2: <1.11.2
 --- wait: 0.1
 
@@ -614,10 +622,14 @@ log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(ng
             error(err)
         end
 
-        for i = 1, 100 do
+        -- Eight padded records fit in 5k, regardless of PID and port widths.
+        local pad = string.rep("x", 455)
+        errlog.get_logs(1000)
+        -- Three-digit IDs keep each pair of records the same size.
+        for i = 101, 200 do
             ngx.log(ngx.NOTICE, "--> ", i)
-            ngx.log(ngx.WARN, "--> ", i)
-            ngx.log(ngx.ERR, "--> ", i)
+            ngx.log(ngx.WARN, pad, "--> ", i)
+            ngx.log(ngx.ERR, pad, "--> ", i)
         end
 
         local res = errlog.get_logs(3)
@@ -629,10 +641,12 @@ log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(ng
             ngx.say("log body:",  res[i + 2])
         end
 
-        ngx.log(ngx.ERR, "--> 101")
-        ngx.log(ngx.ERR, "--> 102")
-        ngx.log(ngx.ERR, "--> 103")
-        ngx.log(ngx.ERR, "--> 104")
+        -- Keep replacements slightly shorter so each fits a freed record.
+        pad = string.rep("x", 420)
+        ngx.log(ngx.ERR, pad, "--> 201")
+        ngx.log(ngx.ERR, pad, "--> 202")
+        ngx.log(ngx.ERR, pad, "--> 203")
+        ngx.log(ngx.ERR, pad, "--> 204")
 
         local res = errlog.get_logs(3)
         ngx.say("msg count: ", #res / 3)
@@ -644,6 +658,8 @@ log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(ng
         end
 
         local res = errlog.get_logs(1000)
+        ngx.say("remaining: ", #res / 3)
+
         -- last 3 logs
         for i = #res - 8, #res, 3 do
             ngx.say("log level:", res[i])
@@ -653,45 +669,26 @@ log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*content_by_lua\(ng
 --- log_level: notice
 --- stream_response_like chomp
 \Amsg count: 3
-log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 84, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 85, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 197, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 85, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 197, client: 127.0.0.1, server: 0.0.0.0:\d+
+log level:5
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 198, client: 127.0.0.1, server: 0.0.0.0:\d+
 msg count: 3
 log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 86, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 199, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 86, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 199, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 87, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 200, client: 127.0.0.1, server: 0.0.0.0:\d+
+remaining: 5
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 102, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{420}--> 202, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 103, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{420}--> 203, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 104, client: 127.0.0.1, server: 0.0.0.0:\d+
-|msg count: 3
-log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 84, client: 127.0.0.1, server: 0.0.0.0:\d+
-log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 85, client: 127.0.0.1, server: 0.0.0.0:\d+
-log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 85, client: 127.0.0.1, server: 0.0.0.0:\d+
-msg count: 3
-log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 87, client: 127.0.0.1, server: 0.0.0.0:\d+
-log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 87, client: 127.0.0.1, server: 0.0.0.0:\d+
-log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 88, client: 127.0.0.1, server: 0.0.0.0:\d+
-log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 102, client: 127.0.0.1, server: 0.0.0.0:\d+
-log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 103, client: 127.0.0.1, server: 0.0.0.0:\d+
-log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 104, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{420}--> 204, client: 127.0.0.1, server: 0.0.0.0:\d+
 \z
 --- skip_nginx: 2: <1.11.2
 
@@ -708,10 +705,14 @@ log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(n
             error(err)
         end
 
-        for i = 1, 100 do
+        -- Eight padded records fit in 5k, regardless of PID and port widths.
+        local pad = string.rep("x", 455)
+        errlog.get_logs(1000)
+        -- Three-digit IDs keep each pair of records the same size.
+        for i = 101, 200 do
             ngx.log(ngx.NOTICE, "--> ", i)
-            ngx.log(ngx.WARN, "--> ", i)
-            ngx.log(ngx.ERR, "--> ", i)
+            ngx.log(ngx.WARN, pad, "--> ", i)
+            ngx.log(ngx.ERR, pad, "--> ", i)
         end
 
         local res = errlog.get_logs(3)
@@ -723,8 +724,8 @@ log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(n
             ngx.say("log body:",  res[i + 2])
         end
 
-        ngx.log(ngx.ERR, "howdy, something new!")
-        ngx.log(ngx.ERR, "howdy, something even newer!")
+        ngx.log(ngx.ERR, pad, "howdy, something new!")
+        ngx.log(ngx.ERR, pad, "howdy, something even newer!")
 
         local res = errlog.get_logs(3)
         ngx.say("msg count: ", #res / 3)
@@ -736,6 +737,8 @@ log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(n
         end
 
         local res = errlog.get_logs(1000)
+        ngx.say("remaining: ", #res / 3)
+
         -- last 3 logs
         for i = #res - 8, #res, 3 do
             ngx.say("log level:", res[i])
@@ -745,25 +748,26 @@ log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(n
 --- log_level: notice
 --- stream_response_like chomp
 \Amsg count: 3
-log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 84, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 85, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 197, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 85, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 197, client: 127.0.0.1, server: 0.0.0.0:\d+
+log level:5
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 198, client: 127.0.0.1, server: 0.0.0.0:\d+
 msg count: 3
+log level:4
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 198, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 86, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 199, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 86, client: 127.0.0.1, server: 0.0.0.0:\d+
-log level:5
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[warn\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 87, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 199, client: 127.0.0.1, server: 0.0.0.0:\d+
+remaining: 4
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: --> 100, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}--> 200, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: howdy, something new!, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}howdy, something new!, client: 127.0.0.1, server: 0.0.0.0:\d+
 log level:4
-log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: howdy, something even newer!, client: 127.0.0.1, server: 0.0.0.0:\d+
+log body:\d{4}/\d{2}/\d{2} \d{2}:\d{2}:\d{2} \[error\] (\d+).*?content_by_lua\(nginx.conf:\d+\):\d+: x{455}howdy, something even newer!, client: 127.0.0.1, server: 0.0.0.0:\d+
 \z
 --- skip_nginx: 2: <1.11.2
 

@@ -5,6 +5,14 @@ use t::TestCore;
 our $http1 = !$ENV{TEST_NGINX_USE_HTTP2} && !$ENV{TEST_NGINX_USE_HTTP3};
 our $connection_header = $http1 ? "connection: close\n" : "";
 
+# LuaJIT may compile the header loop separately or link the caller to it.
+our $get_headers_trace = qr{
+    \[TRACE\s+\d+\s+(?:
+        request\.lua:\d+\s+loop
+      | content_by_lua\(nginx\.conf:\d+\):4\s+(?:loop|->\s+\d+)
+    )\]
+}x;
+
 #worker_connections(1014);
 #master_process_enabled(1);
 #log_level('warn');
@@ -54,7 +62,7 @@ Bar: bar
 Baz: baz
 --- wait: 0.2
 --- error_log eval
-qr/\[TRACE\s+\d+ (?:request\.lua:\d+ loop|content_by_lua\(nginx\.conf:\d+\):4 (?:loop|-> \d+))\]/
+$::get_headers_trace
 --- no_error_log eval
 [
 "[error]",
@@ -94,7 +102,7 @@ Bar: bar
 Baz: baz
 --- wait: 0.2
 --- error_log eval
-qr/\[TRACE\s+\d+ .*? -> \d+\]/
+$::get_headers_trace
 --- no_error_log
 [error]
  -- NYI:
@@ -193,7 +201,7 @@ Baz: baz
 X_Bar_Header: bar
 --- wait: 0.2
 --- error_log eval
-qr/\[TRACE\s+\d+ .*? -> \d+\]/
+$::get_headers_trace
 --- no_error_log eval
 ["[error]",
 qr/ -- NYI: (?!return to lower frame at)(?!C function 0x[0-9a-f]+ at content_by_lua\(nginx.conf:\d+\):15)/,
