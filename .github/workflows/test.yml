@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         nginx:
-          - 1.31.8
+          - 1.31.9
         mode:
           - name: OpenSSL
             timeout: 5
