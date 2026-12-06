@@ -147,22 +147,6 @@ jobs:
           git clone https://github.com/openresty/test-nginx.git
           git clone https://github.com/openresty/stream-lua-nginx-module.git ../stream-lua-nginx-module
 
-      - name: Select paired resolver dependencies for PR 553
-        if: github.event.pull_request.number == 553
-        run: |
-          use_resolver_dependency() {
-            local repo=$1 symbol=$2 pull=$3
-            if ! git -C "$repo" grep -q -F "$symbol(" HEAD -- src; then
-              git -C "$repo" fetch --no-tags origin "refs/pull/$pull/head"
-              git -C "$repo" checkout --detach FETCH_HEAD
-            fi
-            git -C "$repo" grep -q -F "$symbol(" HEAD -- src
-            git -C "$repo" log -1 --format="$repo %H %s"
-          }
-
-          use_resolver_dependency ../lua-nginx-module ngx_http_lua_ffi_resolver_resolve 2564
-          use_resolver_dependency ../stream-lua-nginx-module ngx_stream_lua_ffi_resolver_resolve 428
-
       # --- script ----------------------------------------------------------
       - name: Build LuaJIT
         run: |
