@@ -85,7 +85,6 @@ run_tests();
 
 __DATA__
 
-
 === TEST 1: set TLSv1.2 cipher list
 --- tls: TLSv1.2
 --- client_hello
@@ -98,6 +97,7 @@ ECDHE-RSA-AES256-GCM-SHA384
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 2: set TLSv1.3 ciphersuites
@@ -114,6 +114,7 @@ TLS_AES_128_GCM_SHA256
 [emerg]
 
 
+
 === TEST 3: cipher list leaves TLSv1.3 unchanged
 --- tls: TLSv1.3
 --- client_hello
@@ -126,6 +127,7 @@ TLS_AES_256_GCM_SHA384
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 4: ciphersuites leave TLSv1.2 unchanged
@@ -142,6 +144,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [emerg]
 
 
+
 === TEST 5: server cipher preference
 --- tls: TLSv1.2
 --- client_hello
@@ -154,6 +157,7 @@ ECDHE-RSA-AES256-GCM-SHA384
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 6: client cipher preference
@@ -170,6 +174,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [emerg]
 
 
+
 === TEST 7: omitted preference uses client order
 --- tls: TLSv1.2
 --- client_hello
@@ -182,6 +187,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 8: cipher preference can be cleared
@@ -199,6 +205,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [emerg]
 
 
+
 === TEST 9: ciphersuite setter enables server preference
 --- tls: TLSv1.2
 --- client_hello
@@ -214,6 +221,7 @@ ECDHE-RSA-AES256-GCM-SHA384
 [emerg]
 
 
+
 === TEST 10: ciphersuite setter clears server preference
 --- tls: TLSv1.2
 --- client_hello
@@ -227,6 +235,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 11: invalid cipher list preserves defaults
@@ -245,6 +254,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [emerg]
 
 
+
 === TEST 12: invalid ciphersuites preserve defaults
 --- tls: TLSv1.3
 --- client_hello
@@ -259,6 +269,7 @@ TLS_AES_256_GCM_SHA384
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 13: invalid cipher list preserves earlier settings and preference
@@ -278,6 +289,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [emerg]
 
 
+
 === TEST 14: invalid ciphersuites preserve earlier settings
 --- tls: TLSv1.3
 --- client_hello
@@ -293,6 +305,7 @@ TLS_AES_128_GCM_SHA256
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 15: invalid ciphersuites preserve cipher preference
@@ -312,6 +325,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [emerg]
 
 
+
 === TEST 16: partially invalid cipher list applies valid subset
 --- tls: TLSv1.2
 --- client_hello
@@ -326,6 +340,7 @@ ECDHE-RSA-AES256-GCM-SHA384
 [emerg]
 
 
+
 === TEST 17: partially invalid ciphersuites apply valid subset
 --- tls: TLSv1.3
 --- client_hello
@@ -338,6 +353,7 @@ TLS_AES_128_GCM_SHA256
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 18: empty cipher list is rejected without aborting handshake
@@ -356,6 +372,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [emerg]
 
 
+
 === TEST 19: empty ciphersuites disable TLSv1.3
 --- tls: TLSv1.3
 --- client_hello
@@ -371,6 +388,7 @@ handshake failed
 lua entry thread aborted
 
 
+
 === TEST 20: empty ciphersuites leave TLSv1.2 available
 --- tls: TLSv1.2
 --- client_hello
@@ -383,6 +401,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 21: valid settings can follow rejection
@@ -404,6 +423,7 @@ ECDHE-RSA-AES256-GCM-SHA384
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 22: cipher arguments must be strings
@@ -433,6 +453,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [emerg]
 
 
+
 === TEST 23: setters require a request
 --- tls: TLSv1.2
 --- init_script
@@ -455,6 +476,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [emerg]
 
 
+
 === TEST 24: setters are disabled after the client hello
 --- tls: TLSv1.2
 --- before_handshake
@@ -473,6 +495,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 25: rejection preserves queued OpenSSL errors
@@ -514,6 +537,7 @@ ECDHE-RSA-AES128-GCM-SHA256
 [error]
 [alert]
 [emerg]
+
 
 
 === TEST 26: success preserves queued OpenSSL errors
