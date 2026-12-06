@@ -29,14 +29,14 @@ Synopsis
 
 ```nginx
  http {
-     resolver 8.8.8.8;
+     resolver 127.0.0.1;
 
      upstream backend {
          server 0.0.0.0;
 
          balancer_by_lua_block {
              local balancer = require 'ngx.balancer'
-             
+
              local ctx = ngx.ctx
              local ok, err = balancer.set_current_peer(ctx.peer_addr, ctx.peer_port)
              if not ok then
@@ -51,13 +51,16 @@ Synopsis
 
          access_by_lua_block {
              local resolver = require 'ngx.resolver'
-             
+
              local ctx = ngx.ctx
              local addr, err = resolver.resolve('google.com', true, false)
-             if addr then
-                 ctx.peer_addr = addr
-                 ctx.peer_port = 80
+             if not addr then
+                 ngx.log(ngx.ERR, "failed to resolve the peer: ", err)
+                 return ngx.exit(502)
              end
+
+             ctx.peer_addr = addr
+             ctx.peer_port = 80
          }
 
          location / {
@@ -69,22 +72,27 @@ Synopsis
 
 [Back to TOC](#table-of-contents)
 
-Method
-=======
+## Methods
 
 resolve
 -----------------
-**syntax:** *address,err = resolver.resolve(hostname, ipv4, ipv6)*
+**syntax:** *address, err = resolver.resolve(hostname, ipv4, ipv6)*
 
-**context:** *rewrite_by_lua&#42;, access_by_lua&#42;, content_by_lua&#42;, ngx.timer.&#42;, ssl_certificate_by_lua&#42;, ssl_session_fetch_by_lua&#42;*
+**context:** *HTTP phases that allow yielding, including `rewrite_by_lua*`,
+`access_by_lua*`, `content_by_lua*`, `ngx.timer.*`, and the SSL phases that allow
+yielding*
 
-Resolve `hostname` into IP address by using Nginx core's dynamic resolver. Returns IP address string. In case of error, `nil` will be returned as well as a string describing the error.
+Resolves the string `hostname` with the Nginx core resolver configured for the
+current request. Returns one IP address as a string, or `nil, err` when the
+lookup fails. A lookup can yield while waiting for DNS. Passing an IP literal
+returns that string directly without a DNS lookup.
 
-The `ipv4` and `ipv6`argument are boolean flags that controls whether A or AAAA DNS records we are interested in.
-Please, note that resolver has its own configuration option `ipv6=on|off`, which has higher precedence over above flags.
-The 'ipv4' flag has default value `true`.
+The `ipv4` and `ipv6` flags filter the DNS answers returned by Nginx. They
+default to `true` and `false`, respectively. The `resolver` directive controls
+which record types Nginx queries and how it caches the answers.
 
-It is required to configure the [resolver](http://nginx.org/en/docs/http/ngx_http_core_module.html#resolver) directive in the `nginx.conf`.
+Configure the [resolver](https://nginx.org/en/docs/http/ngx_http_core_module.html#resolver)
+directive before resolving hostnames.
 
 [Back to TOC](#table-of-contents)
 
@@ -136,4 +144,3 @@ See Also
 * OpenResty: http://openresty.org
 
 [Back to TOC](#table-of-contents)
-

@@ -1,89 +1,72 @@
-local base = require "resty.core.base"
-local get_request = base.get_request
 local ffi = require "ffi"
-local C = ffi.C
-local ffi_str = ffi.string
-local ffi_gc = ffi.gc
-local FFI_OK = base.FFI_OK
-local FFI_ERROR = base.FFI_ERROR
-local FFI_DONE = base.FFI_DONE
-local co_yield = coroutine._yield
+local base = require "resty.core.base"
 
-local BUF_SIZE = 256
+local ffi_str = ffi.string
+local get_request = base.get_request
 local get_string_buf = base.get_string_buf
 local get_size_ptr = base.get_size_ptr
+local co_yield = coroutine._yield
+local error = error
+local type = type
+
+local FFI_OK = base.FFI_OK
+local FFI_AGAIN = base.FFI_AGAIN
+local FFI_BAD_CONTEXT = base.FFI_BAD_CONTEXT
+local FFI_NO_REQ_CTX = base.FFI_NO_REQ_CTX
+local BUF_SIZE = 512
+
 
 base.allows_subsystem("http")
 
-ffi.cdef [[
-typedef intptr_t                         ngx_int_t;
-typedef unsigned char                    u_char;
-typedef struct ngx_http_lua_co_ctx_t    *curcoctx_ptr;
-typedef struct ngx_http_resolver_ctx_t  *rctx_ptr;
-
-typedef struct {
-    ngx_http_request_t              *request;
-    u_char                          *buf;
-    size_t                          *buf_size;
-    curcoctx_ptr                     curr_co_ctx;
-    rctx_ptr                         rctx;
-    ngx_int_t                        rc;
-    unsigned                         ipv4:1;
-    unsigned                         ipv6:1;
-} ngx_http_lua_resolver_ctx_t;
-
-int ngx_http_lua_ffi_resolve(ngx_http_lua_resolver_ctx_t *ctx,
-    const char *hostname);
-
-void ngx_http_lua_ffi_resolver_destroy(ngx_http_lua_resolver_ctx_t *ctx);
+ffi.cdef[[
+int ngx_http_lua_ffi_resolver_resolve(ngx_http_request_t *r,
+    const unsigned char *hostname, size_t hostname_len, int ipv4, int ipv6,
+    unsigned char *buf, size_t *len);
 ]]
+
+local ngx_http_lua_ffi_resolver_resolve = ffi.C.ngx_http_lua_ffi_resolver_resolve
 
 local _M = { version = base.version }
 
-local mt = {
-    __gc = C.ngx_http_lua_ffi_resolver_destroy
-}
 
-local Ctx = ffi.metatype("ngx_http_lua_resolver_ctx_t", mt)
+local function resolve(hostname, ipv4, ipv6)
+    if type(hostname) ~= "string" then
+        error("hostname must be a string", 2)
+    end
 
-function _M.resolve(hostname, ipv4, ipv6)
+    local r = get_request()
+    if not r then
+        error("no request found", 2)
+    end
+
     local buf = get_string_buf(BUF_SIZE)
-    local buf_size = get_size_ptr()
-    buf_size[0] = BUF_SIZE
+    local len = get_size_ptr()
+    len[0] = BUF_SIZE
 
-    local ctx = Ctx()
-    ctx.request = get_request()
-    ctx.buf = buf
-    ctx.buf_size = buf_size
-
-    if ipv4 == nil or ipv4 then
-        ctx.ipv4 = 1
+    local rc = ngx_http_lua_ffi_resolver_resolve(r, hostname, #hostname,
+                                                ipv4 == false and 0 or 1,
+                                                ipv6 and 1 or 0, buf, len)
+    if rc == FFI_AGAIN then
+        return co_yield()
     end
 
-    if ipv6 then
-        ctx.ipv6 = 1
+    if rc == FFI_OK then
+        return ffi_str(buf, len[0])
     end
 
-    local rc = C.ngx_http_lua_ffi_resolve(ctx, hostname)
-
-    local res, err
-    if (rc == FFI_OK) then
-        res, err = ffi_str(buf, buf_size[0]), nil
-    elseif (rc == FFI_DONE) then
-        res, err = co_yield()
-    elseif (rc == FFI_ERROR) then
-        res, err = nil, ffi_str(buf, buf_size[0])
-    else
-        res, err = nil, "unknown error"
+    if rc == FFI_NO_REQ_CTX then
+        error("no request ctx found", 2)
     end
 
-    C.ngx_http_lua_ffi_resolver_destroy(ffi_gc(ctx, nil))
-
-    if err ~= nil then
-        return res, err
+    local err = ffi_str(buf, len[0])
+    if rc == FFI_BAD_CONTEXT then
+        error(err, 2)
     end
 
-    return res
+    return nil, err
 end
+
+
+_M.resolve = resolve
 
 return _M
