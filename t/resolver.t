@@ -3,41 +3,14 @@
 use Test::Nginx::Socket::Lua 'no_plan';
 use lib '.';
 use t::TestCore;
+use t::TestCore::DNS qw(set_dns_fixture);
 
 repeat_each(1);
 
-$ENV{TEST_NGINX_DNS_PORT} = get_unused_port(20000);
+my $dns_port = get_unused_port(20000);
 
 add_block_preprocessor(sub {
-    my $block = shift;
-    my $dns = $block->dns;
-    return unless defined $dns;
-
-    my $family = $dns eq 'AAAA' ? 'ipv4=off' : 'ipv6=off';
-    my $http_config = $block->http_config // $HttpConfig;
-    $block->set_value('http_config', $http_config . qq{
-        resolver 127.0.0.1:$ENV{TEST_NGINX_DNS_PORT} $family valid=30s;
-        resolver_timeout 1s;
-    });
-
-    $block->set_value('udp_listen', $ENV{TEST_NGINX_DNS_PORT});
-    $block->set_value('udp_reply', sub {
-        my ($query) = @_;
-        return [] if $dns eq 'DROP';
-
-        my $id = substr($query, 0, 2);
-        my $question = substr($query, 12);
-        if ($dns eq 'NXDOMAIN') {
-            return $id . pack('n5', 0x8183, 1, 0, 0, 0) . $question;
-        }
-
-        my ($type, $data) = $dns eq 'AAAA'
-            ? (28, pack('n8', 0x2001, 0xdb8, 0, 0, 0, 0, 0, 1))
-            : (1, pack('C4', 192, 0, 2, 1));
-
-        return $id . pack('n5', 0x8180, 1, 1, 0, 0) . $question
-            . pack('nnnNn', 0xc00c, $type, 1, 30, length($data)) . $data;
-    });
+    set_dns_fixture(shift, 'http_config', $HttpConfig, $dns_port);
 });
 
 run_tests();

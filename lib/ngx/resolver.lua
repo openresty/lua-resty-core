@@ -16,15 +16,28 @@ local FFI_NO_REQ_CTX = base.FFI_NO_REQ_CTX
 local BUF_SIZE = 512
 
 
-base.allows_subsystem("http")
+base.allows_subsystem("http", "stream")
 
-ffi.cdef[[
-int ngx_http_lua_ffi_resolver_resolve(ngx_http_request_t *r,
-    const unsigned char *hostname, size_t hostname_len, int ipv4, int ipv6,
-    unsigned char *buf, size_t *len);
-]]
+local ngx_lua_ffi_resolver_resolve
 
-local ngx_http_lua_ffi_resolver_resolve = ffi.C.ngx_http_lua_ffi_resolver_resolve
+if ngx.config.subsystem == "http" then
+    ffi.cdef[[
+    int ngx_http_lua_ffi_resolver_resolve(ngx_http_request_t *r,
+        const unsigned char *hostname, size_t hostname_len, int ipv4, int ipv6,
+        unsigned char *buf, size_t *len);
+    ]]
+
+    ngx_lua_ffi_resolver_resolve = ffi.C.ngx_http_lua_ffi_resolver_resolve
+
+else
+    ffi.cdef[[
+    int ngx_stream_lua_ffi_resolver_resolve(ngx_stream_lua_request_t *r,
+        const unsigned char *hostname, size_t hostname_len, int ipv4, int ipv6,
+        unsigned char *buf, size_t *len);
+    ]]
+
+    ngx_lua_ffi_resolver_resolve = ffi.C.ngx_stream_lua_ffi_resolver_resolve
+end
 
 local _M = { version = base.version }
 
@@ -43,9 +56,9 @@ local function resolve(hostname, ipv4, ipv6)
     local len = get_size_ptr()
     len[0] = BUF_SIZE
 
-    local rc = ngx_http_lua_ffi_resolver_resolve(r, hostname, #hostname,
-                                                ipv4 == false and 0 or 1,
-                                                ipv6 and 1 or 0, buf, len)
+    local rc = ngx_lua_ffi_resolver_resolve(r, hostname, #hostname,
+                                           ipv4 == false and 0 or 1,
+                                           ipv6 and 1 or 0, buf, len)
     if rc == FFI_AGAIN then
         return co_yield()
     end

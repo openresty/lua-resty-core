@@ -70,6 +70,29 @@ Synopsis
  }
 ```
 
+In a stream server, use the same API with the stream `resolver` directive.
+
+```nginx
+stream {
+    resolver 127.0.0.1;
+
+    server {
+        listen 9000;
+
+        content_by_lua_block {
+            local resolver = require "ngx.resolver"
+            local addr, err = resolver.resolve("backend.example")
+            if not addr then
+                ngx.log(ngx.ERR, "failed to resolve the backend: ", err)
+                return
+            end
+
+            ngx.say(addr)
+        }
+    }
+}
+```
+
 [Back to TOC](#table-of-contents)
 
 ## Methods
@@ -78,21 +101,23 @@ resolve
 -----------------
 **syntax:** *address, err = resolver.resolve(hostname, ipv4, ipv6)*
 
-**context:** *HTTP phases that allow yielding, including `rewrite_by_lua*`,
-`access_by_lua*`, `content_by_lua*`, `ngx.timer.*`, and the SSL phases that allow
-yielding*
+**context:** HTTP and stream phases that allow yielding. These include HTTP
+`rewrite_by_lua*` and `access_by_lua*`, stream `preread_by_lua*`, and
+`content_by_lua*`, `ngx.timer.*`, and yieldable SSL phases in both subsystems.
 
 Resolves the string `hostname` with the Nginx core resolver configured for the
-current request. Returns one IP address as a string, or `nil, err` when the
-lookup fails. A lookup can yield while waiting for DNS. Passing an IP literal
-returns that string directly without a DNS lookup.
+current HTTP request or stream session. Returns one IP address as a string,
+or `nil, err` when the lookup fails. A lookup can yield while waiting for DNS.
+Passing an IP literal returns that string directly without a DNS lookup.
 
 The `ipv4` and `ipv6` flags filter the DNS answers returned by Nginx. They
 default to `true` and `false`, respectively. The `resolver` directive controls
 which record types Nginx queries and how it caches the answers.
 
 Configure the [resolver](https://nginx.org/en/docs/http/ngx_http_core_module.html#resolver)
-directive before resolving hostnames.
+directive before resolving hostnames. In stream, use the
+[stream resolver](https://nginx.org/en/docs/stream/ngx_stream_core_module.html#resolver)
+directive.
 
 [Back to TOC](#table-of-contents)
 
