@@ -130,6 +130,9 @@ GET /t
             ngx.say(resolver.resolve("192.0.2.1"))
             ngx.say(resolver.resolve("255.255.255.255"))
             ngx.say(resolver.resolve("2001:db8::1"))
+            ngx.say(resolver.resolve("::ffff:192.0.2.1"))
+            ngx.say(resolver.resolve("::ffff:255.255.255.255"))
+            ngx.say(resolver.resolve("2001:db8:1:2:3:4:5::"))
         }
     }
 --- request
@@ -138,6 +141,9 @@ GET /t
 192.0.2.1
 255.255.255.255
 2001:db8::1
+::ffff:192.0.2.1
+::ffff:255.255.255.255
+2001:db8:1:2:3:4:5::
 --- no_error_log
 [error]
 
@@ -148,7 +154,15 @@ GET /t
     location = /t {
         content_by_lua_block {
             local resolver = require "ngx.resolver"
-            for _, host in ipairs({ "", "example\0.test", "no-dns.example" }) do
+            local hosts = {
+                "", "example\0.test", "no-dns.example",
+                "192.0..1", ".192.0.2", "192.0.2.",
+                "192.0000.2.1", "192.00.2.1", "::ffff:192.0..1",
+                "::ffff:192.0000.2.1", ":1:2:3:4:5:6:7:8", "2001:db8::1:",
+                "2001:db8::1::", "2001:db8:1:2:3:4:5:::",
+                "2001:db8:1:2:3:4:5:6::",
+            }
+            for _, host in ipairs(hosts) do
                 local addr, err = resolver.resolve(host)
                 ngx.say(addr, ": ", err)
             end
@@ -160,6 +174,18 @@ GET /t
 nil: invalid hostname
 nil: invalid hostname
 nil: no resolver defined to resolve "no-dns.example"
+nil: no resolver defined to resolve "192.0..1"
+nil: no resolver defined to resolve ".192.0.2"
+nil: no resolver defined to resolve "192.0.2."
+nil: no resolver defined to resolve "192.0000.2.1"
+nil: no resolver defined to resolve "192.00.2.1"
+nil: no resolver defined to resolve "::ffff:192.0..1"
+nil: no resolver defined to resolve "::ffff:192.0000.2.1"
+nil: no resolver defined to resolve ":1:2:3:4:5:6:7:8"
+nil: no resolver defined to resolve "2001:db8::1:"
+nil: no resolver defined to resolve "2001:db8::1::"
+nil: no resolver defined to resolve "2001:db8:1:2:3:4:5:::"
+nil: no resolver defined to resolve "2001:db8:1:2:3:4:5:6::"
 --- no_error_log
 [error]
 
@@ -294,5 +320,83 @@ nil: no suitable address found for ipv4-only.example out of 1 received
 --- request
 GET /t
 --- response_body_like: ^nil: timeout\.example could not be resolved \(\d+: Operation timed out\)\n$
+--- no_error_log
+[error]
+
+
+
+=== TEST 13: cancel another waiter while processing the DNS response
+--- dns: A
+--- config
+    location = /t {
+        content_by_lua_block {
+            local resolver = require "ngx.resolver"
+            local a = ngx.thread.spawn(resolver.resolve, "same.example")
+            local b = ngx.thread.spawn(resolver.resolve, "same.example")
+
+            local ok, address = ngx.thread.wait(b)
+            ngx.say(ok, ": ", address)
+            ngx.say(ngx.thread.kill(a))
+            ngx.sleep(0.01)
+        }
+    }
+--- request
+GET /t
+--- response_body
+true: 192.0.2.1
+1
+--- no_error_log
+[error]
+[alert]
+
+
+
+=== TEST 14: release a canceled query even with resolver_timeout disabled
+--- dns: DROP
+--- config
+    resolver_timeout 0ms;
+
+    location = /t {
+        content_by_lua_block {
+            local resolver = require "ngx.resolver"
+            local co = ngx.thread.spawn(resolver.resolve, "silent.example")
+            ngx.say(ngx.thread.kill(co))
+            -- Let the posted cancellation run before sending the response.
+            ngx.sleep(0.01)
+        }
+    }
+--- request
+GET /t
+--- response_body
+1
+--- error_log
+lua resolver canceled lookup
+--- no_error_log
+[error]
+[alert]
+
+
+
+=== TEST 15: return one of multiple DNS addresses
+--- dns: MULTIPLE_A
+--- config
+    location = /t {
+        content_by_lua_block {
+            local resolve = require("ngx.resolver").resolve
+            ngx.say(resolve("multi.example"))
+
+            for _ = 1, 3 do
+                local addr, err = resolve("multi.example")
+                assert(addr == "192.0.2.1" or addr == "192.0.2.2", err or addr)
+            end
+
+            ngx.say("cache returned a DNS answer")
+        }
+    }
+--- request
+GET /t
+--- response_body
+192.0.2.1
+cache returned a DNS answer
 --- no_error_log
 [error]

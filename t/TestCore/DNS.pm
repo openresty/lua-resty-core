@@ -30,12 +30,17 @@ sub set_dns_fixture {
             return $id . pack('n5', 0x8183, 1, 0, 0, 0) . $question;
         }
 
-        my ($type, $data) = $dns eq 'AAAA'
+        my ($type, @records) = $dns eq 'AAAA'
             ? (28, pack('n8', 0x2001, 0xdb8, 0, 0, 0, 0, 0, 1))
             : (1, pack('C4', 192, 0, 2, 1));
 
-        return $id . pack('n5', 0x8180, 1, 1, 0, 0) . $question
-            . pack('nnnNn', 0xc00c, $type, 1, 30, length($data)) . $data;
+        push @records, pack('C4', 192, 0, 2, 2) if $dns eq 'MULTIPLE_A';
+        my $answers = join '', map {
+            pack('nnnNn', 0xc00c, $type, 1, 30, length($_)) . $_
+        } @records;
+
+        return $id . pack('n5', 0x8180, 1, scalar(@records), 0, 0) . $question
+            . $answers;
     });
 }
 

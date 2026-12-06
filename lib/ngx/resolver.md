@@ -111,8 +111,10 @@ or `nil, err` when the lookup fails. A lookup can yield while waiting for DNS.
 Passing an IP literal returns that string directly without a DNS lookup.
 
 The `ipv4` and `ipv6` flags filter the DNS answers returned by Nginx. They
-default to `true` and `false`, respectively. The `resolver` directive controls
-which record types Nginx queries and how it caches the answers.
+default to `true` and `false`, respectively. The first matching address in
+Nginx's result order is returned. That order can vary between cache hits.
+The `resolver` directive controls which record types Nginx queries and how
+it caches the answers.
 
 Configure the [resolver](https://nginx.org/en/docs/http/ngx_http_core_module.html#resolver)
 directive before resolving hostnames. In stream, use the

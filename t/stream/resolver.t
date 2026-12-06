@@ -121,16 +121,42 @@ true: 192.0.2.1
     content_by_lua_block {
         local resolver = require "ngx.resolver"
         ngx.say(resolver.resolve("255.255.255.255"))
-        for _, host in ipairs({ "", "example\0.test", "no-resolver.example" }) do
+        ngx.say(resolver.resolve("::ffff:192.0.2.1"))
+        ngx.say(resolver.resolve("::ffff:255.255.255.255"))
+        ngx.say(resolver.resolve("2001:db8:1:2:3:4:5::"))
+        local hosts = {
+            "", "example\0.test", "no-resolver.example",
+            "192.0..1", ".192.0.2", "192.0.2.",
+            "192.0000.2.1", "192.00.2.1", "::ffff:192.0..1",
+            "::ffff:192.0000.2.1", ":1:2:3:4:5:6:7:8", "2001:db8::1:",
+            "2001:db8::1::", "2001:db8:1:2:3:4:5:::",
+            "2001:db8:1:2:3:4:5:6::",
+        }
+        for _, host in ipairs(hosts) do
             local addr, err = resolver.resolve(host)
             ngx.say(addr, ": ", err)
         end
     }
 --- stream_response
 255.255.255.255
+::ffff:192.0.2.1
+::ffff:255.255.255.255
+2001:db8:1:2:3:4:5::
 nil: invalid hostname
 nil: invalid hostname
 nil: no resolver defined to resolve "no-resolver.example"
+nil: no resolver defined to resolve "192.0..1"
+nil: no resolver defined to resolve ".192.0.2"
+nil: no resolver defined to resolve "192.0.2."
+nil: no resolver defined to resolve "192.0000.2.1"
+nil: no resolver defined to resolve "192.00.2.1"
+nil: no resolver defined to resolve "::ffff:192.0..1"
+nil: no resolver defined to resolve "::ffff:192.0000.2.1"
+nil: no resolver defined to resolve ":1:2:3:4:5:6:7:8"
+nil: no resolver defined to resolve "2001:db8::1:"
+nil: no resolver defined to resolve "2001:db8::1::"
+nil: no resolver defined to resolve "2001:db8:1:2:3:4:5:::"
+nil: no resolver defined to resolve "2001:db8:1:2:3:4:5:6::"
 --- no_error_log
 [error]
 
@@ -204,5 +230,27 @@ stream lua resolver canceled lookup
 ok
 --- error_log
 API disabled in the context of log_by_lua*
+--- no_error_log
+[error]
+
+
+
+=== TEST 10: return one of multiple DNS addresses
+--- dns: MULTIPLE_A
+--- stream_server_config
+    content_by_lua_block {
+        local resolve = require("ngx.resolver").resolve
+        ngx.say(resolve("multi.example"))
+
+        for _ = 1, 3 do
+            local addr, err = resolve("multi.example")
+            assert(addr == "192.0.2.1" or addr == "192.0.2.2", err or addr)
+        end
+
+        ngx.say("cache returned a DNS answer")
+    }
+--- stream_response
+192.0.2.1
+cache returned a DNS answer
 --- no_error_log
 [error]
