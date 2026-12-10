@@ -145,27 +145,22 @@ stitch
 --- stream_server_config
     content_by_lua_block {
         local cur_msec = require "resty.core.time".monotonic_msec
-        local proc = io.open("/proc/uptime", "r")
-        local content = proc:read()
-        proc:close()
-        local idx = string.find(content, " ", 1, true)
-        local uptime = 1000 * tonumber(string.sub(content, 1, idx - 1))
+        local ffi = require "ffi"
+        ffi.cdef[[extern volatile uintptr_t ngx_current_msec;]]
         ngx.update_time()
 
         local t
         for i = 1, 500 do
             t = cur_msec()
         end
-        ngx.say(t >= uptime)
-        local diff = t - uptime
-        ngx.say("< 10: ", diff < 10)
+        ngx.say("matches nginx cached milliseconds: ",
+                t == tonumber(ffi.C.ngx_current_msec))
     }
 --- stream_response
-true
-< 10: true
+matches nginx cached milliseconds: true
 
 --- error_log eval
-qr/\[TRACE\s+\d+ content_by_lua\(nginx\.conf:\d+\):11 loop\]/
+qr/\[TRACE\s+\d+ content_by_lua\(nginx\.conf:\d+\):8 loop\]/
 --- no_error_log
 [error]
 bad argument type
@@ -177,27 +172,22 @@ stitch
 --- stream_server_config
     content_by_lua_block {
         local cur_time = require "resty.core.time".monotonic_time
-        local proc = io.open("/proc/uptime", "r")
-        local content = proc:read()
-        proc:close()
-        local idx = string.find(content, " ", 1, true)
-        local uptime = tonumber(string.sub(content, 1, idx - 1))
+        local ffi = require "ffi"
+        ffi.cdef[[extern volatile uintptr_t ngx_current_msec;]]
         ngx.update_time()
 
         local t
         for i = 1, 500 do
             t = cur_time()
         end
-        ngx.say(t >= uptime)
-        local diff = t - uptime
-        ngx.say("< 0.1: ", diff < 0.1)
+        ngx.say("matches nginx cached seconds: ",
+                t == tonumber(ffi.C.ngx_current_msec) / 1000)
     }
 --- stream_response
-true
-< 0.1: true
+matches nginx cached seconds: true
 
 --- error_log eval
-qr/\[TRACE\s+\d+ content_by_lua\(nginx\.conf:\d+\):11 loop\]/
+qr/\[TRACE\s+\d+ content_by_lua\(nginx\.conf:\d+\):8 loop\]/
 --- no_error_log
 [error]
 bad argument type

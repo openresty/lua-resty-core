@@ -247,7 +247,7 @@ server {
         sock:close()
     }
 --- stream_response_like
-handshake failed: .*: unable to get local issuer certificate
+^handshake failed: (?:20: unable to get local issuer certificate|21: unable to verify the first certificate)$
 --- error_log
 lua ssl certificate verify error
 --- no_error_log

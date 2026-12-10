@@ -22,12 +22,14 @@ log_level('warn');
 
 repeat_each(2);
 
-plan tests => repeat_each() * (blocks() * 4);
+plan tests => repeat_each() * (blocks() * 3);
 
 my $pwd = cwd();
 
 our $HttpConfig = <<_EOC_;
     lua_package_path '$t::TestCore::lua_package_path';
+    lua_shared_dict agent_state 64k;
+
     init_by_lua_block {
         $t::TestCore::init_by_lua_block
 
@@ -39,11 +41,11 @@ our $HttpConfig = <<_EOC_;
     }
 
     init_worker_by_lua_block {
-        local base = require "resty.core.base"
-        local typ = require "ngx.process".type
+        local typ = require "ngx.process".type()
 
-        if typ() == "privileged agent" then
-            ngx.log(ngx.WARN, "process type: ", typ())
+        if typ == "privileged agent" then
+            -- The shared dictionary survives a reload.
+            assert(ngx.shared.agent_state:set("pid", ngx.worker.pid()))
         end
     }
 _EOC_
@@ -55,12 +57,26 @@ run_tests();
 
 __DATA__
 
-=== TEST 1: sanity
+=== TEST 1: HUP starts a new privileged agent
 --- http_config eval: $::HttpConfig
 --- config
+    # The graceful reload can drain the QUIC connection during this request.
     location = /t {
         content_by_lua_block {
             local typ = require "ngx.process".type
+            local agent_state = ngx.shared.agent_state
+
+            local function wait_for_agent(previous_pid)
+                local deadline = ngx.now() + 3
+                repeat
+                    local pid = agent_state:get("pid")
+                    if pid and pid ~= previous_pid then
+                        return pid
+                    end
+
+                    ngx.sleep(0.01)
+                until ngx.now() >= deadline
+            end
 
             local f, err = io.open(ngx.config.prefix() .. "/logs/nginx.pid", "r")
             if not f then
@@ -69,21 +85,32 @@ __DATA__
             end
 
             local pid = f:read()
-            -- ngx.say("master pid: [", pid, "]")
-
             f:close()
+
+            local previous_pid = wait_for_agent()
+            if not previous_pid then
+                ngx.say("initial privileged agent did not start")
+                return
+            end
 
             ngx.say("type: ", typ())
             os.execute("kill -HUP " .. pid)
+
+            if not wait_for_agent(previous_pid) then
+                ngx.say("privileged agent did not restart")
+                return
+            end
+
+            ngx.say("privileged agent restarted")
         }
     }
 --- request
 GET /t
 --- response_body
 type: worker
---- error_log
-init_worker_by_lua(nginx.conf:48):6: process type: privileged
+privileged agent restarted
 --- no_error_log
 [error]
---- skip_nginx: 4: < 1.11.2
---- wait: 0.2
+--- skip_nginx: 3: < 1.11.2
+--- no_http3
+--- timeout: 8
