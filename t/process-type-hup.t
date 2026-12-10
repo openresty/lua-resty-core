@@ -60,6 +60,7 @@ __DATA__
 === TEST 1: HUP starts a new privileged agent
 --- http_config eval: $::HttpConfig
 --- config
+    # The graceful reload can drain the QUIC connection during this request.
     location = /t {
         content_by_lua_block {
             local typ = require "ngx.process".type
@@ -111,4 +112,5 @@ privileged agent restarted
 --- no_error_log
 [error]
 --- skip_nginx: 3: < 1.11.2
+--- no_http3
 --- timeout: 8
