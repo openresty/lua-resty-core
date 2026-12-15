@@ -496,3 +496,8 @@ See Also
 
 [Back to TOC](#table-of-contents)
 
+
+## See also
+
+[Lua Virtualizer](https://www.pelock.com/products/lua-virtualizer) — commercial Lua/Luau virtualizer with GUI, CLI, and API.
+
