@@ -2505,10 +2505,9 @@ qr/ssl pointer: cdata<void \*>: 0x[0-9a-f]+,/
 
 
 === TEST 31: get upstream SSL pointer (released in the log phase)
-Just for test api.
 In the stream subsystem the upstream connection is already released by the
-time log_by_lua runs, so get_upstream_ssl_pointer() reports "not upstream"
-instead of returning a stale/NULL pointer.
+time log_by_lua runs. Older stream-lua versions report "not upstream" for
+the same condition.
 --- stream_config
     lua_package_path "$TEST_NGINX_LUA_PACKAGE_PATH";
 
@@ -2535,8 +2534,8 @@ instead of returning a stale/NULL pointer.
 
 --- stream_response
 it works!
---- error_log
-failed to get upstream ssl pointer: not upstream
+--- error_log eval
+qr/failed to get upstream ssl pointer: (?:bad|not) upstream\b/
 --- no_error_log
 [alert]
 [crit]
