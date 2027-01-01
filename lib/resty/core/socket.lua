@@ -40,6 +40,7 @@ local option_index = {
 local ngx_lua_ffi_socket_tcp_getoption
 local ngx_lua_ffi_socket_tcp_setoption
 local ngx_lua_ffi_socket_getfd
+local ngx_lua_ffi_socket_getbytes
 local ngx_lua_ffi_socket_getsslpointer
 local ngx_lua_ffi_socket_getsslctx
 local ngx_lua_ffi_socket_tcp_settrustedstore
@@ -72,6 +73,10 @@ void
 ngx_http_lua_ffi_ssl_free_session(void *sess);
 
 int
+ngx_http_lua_ffi_socket_tcp_getbytes(ngx_http_request_t *r,
+    ngx_http_lua_socket_tcp_upstream_t *u, int64_t *bytes);
+
+int
 ngx_http_lua_ffi_socket_tcp_getfd(ngx_http_request_t *r,
     ngx_http_lua_socket_tcp_upstream_t *u, char **errmsg);
 int
@@ -95,6 +100,9 @@ ngx_http_lua_ffi_socket_tcp_settrustedstore(ngx_http_request_t *r,
 ngx_lua_ffi_socket_tcp_getoption = C.ngx_http_lua_ffi_socket_tcp_getoption
 ngx_lua_ffi_socket_tcp_setoption = C.ngx_http_lua_ffi_socket_tcp_setoption
 ngx_lua_ffi_socket_getfd = C.ngx_http_lua_ffi_socket_tcp_getfd
+if registry.__tcp_upstream_userdata_mt then
+ngx_lua_ffi_socket_getbytes = C.ngx_http_lua_ffi_socket_tcp_getbytes
+end
 if pcall(function() return C.ngx_http_lua_ffi_socket_tcp_get_ssl_pointer end)
 then
 ngx_lua_ffi_socket_getsslpointer = C.ngx_http_lua_ffi_socket_tcp_get_ssl_pointer
@@ -125,6 +133,10 @@ int
 ngx_stream_lua_ffi_socket_tcp_setoption(ngx_stream_lua_socket_tcp_upstream_t *u,
     int opt, int val, unsigned char *err, size_t *errlen);
 int
+ngx_stream_lua_ffi_socket_tcp_getbytes(ngx_stream_lua_request_t *r,
+    ngx_stream_lua_socket_tcp_upstream_t *u, int64_t *bytes);
+
+int
 ngx_stream_lua_ffi_socket_tcp_getfd(ngx_stream_lua_request_t *r,
    ngx_stream_lua_socket_tcp_upstream_t *u,
    char **errmsg);
@@ -145,6 +157,9 @@ ngx_stream_lua_ffi_socket_tcp_settrustedstore(ngx_stream_lua_request_t *r,
 ngx_lua_ffi_socket_tcp_getoption = C.ngx_stream_lua_ffi_socket_tcp_getoption
 ngx_lua_ffi_socket_tcp_setoption = C.ngx_stream_lua_ffi_socket_tcp_setoption
 ngx_lua_ffi_socket_getfd = C.ngx_stream_lua_ffi_socket_tcp_getfd
+if registry.__tcp_upstream_userdata_mt then
+ngx_lua_ffi_socket_getbytes = C.ngx_stream_lua_ffi_socket_tcp_getbytes
+end
 if pcall(function() return C.ngx_stream_lua_ffi_socket_tcp_get_ssl_pointer end)
 then
 ngx_lua_ffi_socket_getsslpointer =
@@ -251,6 +266,35 @@ local function setoption(cosocket, option, value)
     end
 
     return true
+end
+
+
+local upstream_userdata_mt = registry.__tcp_upstream_userdata_mt
+local getmetatable = debug.getmetatable
+local rawget = rawget
+local byte_counts = ffi_new("int64_t[2]")
+
+
+local function byte_count(n)
+    if n <= 9007199254740992LL then
+        return tonumber(n)
+    end
+    return n
+end
+
+
+local function getbytes(cosocket)
+    local u = rawget(cosocket, SOCKET_CTX_INDEX)
+    if u == nil then
+        return 0, 0
+    end
+    if type(u) ~= "userdata" or getmetatable(u) ~= upstream_userdata_mt then
+        error("bad socket", 2)
+    end
+    if ngx_lua_ffi_socket_getbytes(get_request(), u, byte_counts) ~= FFI_OK then
+        error("bad request", 2)
+    end
+    return byte_count(byte_counts[0]), byte_count(byte_counts[1])
 end
 
 
@@ -510,6 +554,9 @@ end
 
 do
     local method_table = registry.__tcp_cosocket_mt
+    if ngx_lua_ffi_socket_getbytes then
+        method_table.getbytes = getbytes
+    end
     method_table.getoption = getoption
     method_table.setoption = setoption
     method_table.setclientcert = setclientcert
@@ -538,6 +585,9 @@ end
 elseif subsystem == 'stream' then
 do
     local method_table = registry.__tcp_cosocket_mt
+    if ngx_lua_ffi_socket_getbytes then
+        method_table.getbytes = getbytes
+    end
     method_table.getoption = getoption
     method_table.setoption = setoption
     method_table.getfd = getfd

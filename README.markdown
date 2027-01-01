@@ -330,6 +330,8 @@ in the current request before you reusing the `ctx` table in some other place.
 
 ## resty.core.socket
 
+* `sent, received = sock:getbytes()` returns the number of bytes written to and read from an outgoing HTTP or Stream TCP cosocket on its current connection attempt. It includes partial writes and buffered reads, counts plaintext on TLS sockets, and returns zeroes before connecting. Counts stay available after `close()` or `setkeepalive()` and reset on the next `connect()`, including when checking a connection out of the keepalive pool. Values above `2^53` are returned as LuaJIT `int64_t` values. The method is available when the corresponding native Lua module provides the byte counters.
+
 * [socket.setoption](https://github.com/openresty/lua-nginx-module#tcpsocksetoption)
 * [socket.setclientcert](https://github.com/openresty/lua-nginx-module#tcpsocksetclientcert)
 * [socket.settrustedstore](https://github.com/openresty/lua-nginx-module#tcpsocksettrustedstore)
